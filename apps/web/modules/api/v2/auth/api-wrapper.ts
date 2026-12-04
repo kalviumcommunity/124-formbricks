@@ -116,6 +116,15 @@ const checkRateLimit = async (request: Request, apiKeyId: string): Promise<Respo
   }
 };
 
+const parseQueryParams = (searchParams: URLSearchParams): Record<string, string | string[]> => {
+  const queryObject: Record<string, string | string[]> = {};
+  for (const key of new Set(searchParams.keys())) {
+    const values = searchParams.getAll(key);
+    queryObject[key] = values.length > 1 ? values : values[0];
+  }
+  return queryObject;
+};
+
 export const apiWrapper = async <S extends ExtendedSchemas>({
   request,
   schemas,
@@ -163,8 +172,7 @@ export const apiWrapper = async <S extends ExtendedSchemas>({
 
   if (schemas?.query) {
     const url = new URL(request.url);
-    const queryObject = Object.fromEntries(url.searchParams.entries());
-    const queryResult = schemas.query.safeParse(queryObject);
+    const queryResult = schemas.query.safeParse(parseQueryParams(url.searchParams));
     if (!queryResult.success) {
       return handleApiError(request, {
         type: "unprocessable_entity",

@@ -3,7 +3,18 @@ import { ZWebhook } from "@formbricks/database/zod/webhooks";
 import { ZGetFilter } from "@/modules/api/v2/types/api-filter";
 
 export const ZGetWebhooksFilter = ZGetFilter.extend({
-  surveyIds: z.array(z.cuid2()).optional(),
+  surveyIds: z
+    .preprocess(
+      (val) =>
+        typeof val === "string"
+          ? val
+              .split(",")
+              .map((id) => id.trim())
+              .filter(Boolean)
+          : val,
+      z.array(z.cuid2())
+    )
+    .optional(),
 }).refine(
   (data) => {
     if (data.startDate && data.endDate && data.startDate > data.endDate) {

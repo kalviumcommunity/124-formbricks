@@ -258,6 +258,29 @@ describe("apiWrapper", () => {
     );
   });
 
+  test("should preserve repeated query parameters as an array", async () => {
+    const request = new Request("http://localhost?ids=first&ids=second");
+
+    vi.mocked(authenticateRequest).mockResolvedValue(ok(mockAuthentication));
+
+    const querySchema = z.object({ ids: z.array(z.string()) });
+    const handler = vi.fn().mockResolvedValue(new Response("ok", { status: 200 }));
+
+    const response = await apiWrapper({
+      request,
+      schemas: { query: querySchema },
+      rateLimit: false,
+      handler,
+    });
+
+    expect(response.status).toBe(200);
+    expect(handler).toHaveBeenCalledWith(
+      expect.objectContaining({
+        parsedInput: { query: { ids: ["first", "second"] } },
+      })
+    );
+  });
+
   test("should handle query schema errors", async () => {
     const request = new Request("http://localhost?foo%ZZ=abc");
 
